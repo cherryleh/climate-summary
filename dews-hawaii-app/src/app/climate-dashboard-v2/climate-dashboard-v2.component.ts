@@ -547,7 +547,7 @@ export class ClimateDashboardV2Component implements OnDestroy {
         scope === 'ahupuaa' ? 'ahupuaa' :
         scope === 'moku' ? 'moku' :
         scope === 'watershed' ? 'watershed' :
-        scope === 'divisions' ? 'climate_division' : 'island';
+        scope === 'divisions' ? 'climate' : 'island';
       const divStr = division ?? '';
       const parts = divStr.split('::');
       name = parts.length === 2 ? parts[1].trim() : divStr.trim();
@@ -605,7 +605,7 @@ export class ClimateDashboardV2Component implements OnDestroy {
         scope === 'ahupuaa' ? 'ahupuaa' :
         scope === 'moku' ? 'moku' :
         scope === 'watershed' ? 'watershed' :
-        scope === 'divisions' ? 'climate_division' : 'island';
+        scope === 'divisions' ? 'climate' : 'island';
 
       const divisionStr = division ?? '';
       const parts = divisionStr.split('::');
@@ -662,7 +662,7 @@ export class ClimateDashboardV2Component implements OnDestroy {
         scope === 'ahupuaa' ? 'ahupuaa' :
         scope === 'moku' ? 'moku' :
         scope === 'watershed' ? 'watershed' :
-        scope === 'divisions' ? 'climate_division' : 'island';
+        scope === 'divisions' ? 'climate' : 'island';
       const divStr = division ?? '';
       const parts = divStr.split('::');
       name = parts.length === 2 ? parts[1].trim() : divStr.trim();
@@ -709,7 +709,11 @@ export class ClimateDashboardV2Component implements OnDestroy {
       else if (dataset === 'Drought') file = `${tifBase}/spi3/spi3_cat_${year}_${mm}.tif`;
 
       // --- Open the GeoTIFF ---
-      const tiff = await GeoTIFF.fromUrl(file);
+      // Download the whole file (~180 KB) instead of GeoTIFF.fromUrl: geotiff.js's block reader
+      // crashes when a strip ends exactly on a 64 KB block boundary (e.g. spi3_cat_2025_10.tif).
+      const res = await fetch(file);
+      if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${file}`);
+      const tiff = await GeoTIFF.fromArrayBuffer(await res.arrayBuffer());
       const image = await tiff.getImage();
       this.rasterBBox = image.getBoundingBox() as [number, number, number, number];
 
@@ -818,6 +822,10 @@ export class ClimateDashboardV2Component implements OnDestroy {
 
     } catch (err) {
       console.error(`Failed to load raster for ${dataset}`, err);
+      // Don't leave the previous month's map on screen under this month's label
+      if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
+      this.objectUrl = null;
+      this.rasterHref.set(null);
     }
 
     this.drawColorbar(dataset);
@@ -1316,7 +1324,7 @@ export class ClimateDashboardV2Component implements OnDestroy {
         scope === 'ahupuaa' ? 'ahupuaa' :
         scope === 'moku' ? 'moku' :
         scope === 'watershed' ? 'watershed' :
-        scope === 'divisions' ? 'climate_division' : 'island';
+        scope === 'divisions' ? 'climate' : 'island';
       const divStr = division ?? '';
       const parts = divStr.split('::');
       name = parts.length === 2 ? parts[1].trim() : divStr.trim();
