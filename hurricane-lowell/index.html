@@ -825,13 +825,15 @@ async function loadData() {
     location: LOC, var_ids: RAINV + ',' + GUSTV + ',' + DIRV,
     start_date: new Date(T0).toISOString(),
     end_date: new Date(LAST).toISOString(),
-    row_mode: 'json', limit: 2000000
+    row_mode: 'json', flags: '0', limit: 2000000
   });
 
   // bucket onto the 5-minute grid, in inches, mph and degrees; null means no reading
   const grids = { rain: new Map(), gust: new Map(), dir: new Map() };
   for (const r of rows) {
-    if (r.flag !== 0 || r.value == null || r.value === '') continue;
+    // the API no longer returns a flag on each row (flags=0 filters server-side), so
+    // only drop a row whose flag is actually present and nonzero
+    if ((r.flag != null && +r.flag !== 0) || r.value == null || r.value === '') continue;
     const v = +r.value;
     if (!isFinite(v)) continue;
     const kind = KIND_OF[r.variable];
