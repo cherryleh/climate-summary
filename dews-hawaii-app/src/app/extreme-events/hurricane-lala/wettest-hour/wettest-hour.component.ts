@@ -181,7 +181,8 @@ export class WettestHourComponent implements AfterViewInit, OnDestroy {
 
     const grid = new Map<string, (number | null)[]>();
     for (const r of rows) {
-      if (r.flag !== 0 || r.value == null || r.value === '') continue;
+      // the API no longer sends `flag` on every record; only a non-zero one marks bad data
+      if ((r.flag != null && +r.flag !== 0) || r.value == null || r.value === '') continue;
       const v = +r.value;
       if (!isFinite(v)) continue;
       const k = Math.round((Date.parse(r.timestamp) - this.DAY_START) / this.SLOT_MS);
